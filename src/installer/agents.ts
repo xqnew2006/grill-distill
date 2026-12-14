@@ -81,6 +81,123 @@ function mergeJsonMcpConfig(
   return { action: 'merged', backupPath };
 }
 
+function writeBackupIfExists(configPath: string): { existing: string; backupPath?: string } {
+  if (!fs.existsSync(configPath)) {
+    fs.mkdirSync(path.dirname(configPath), { recursive: true });
+    return { existing: '' };
+  }
+  const existing = fs.readFileSync(configPath, 'utf8');
+  const backupPath = `${configPath}.bak-${Date.now()}`;
+  fs.writeFileSync(backupPath, existing, 'utf8');
+  return { existing, backupPath };
+}
+
+/**
+ * Safely merges [mcp_servers.grill-distill] into Codex config.toml with backup.
+ */
+export function mergeCodexTomlMcpConfig(
+  configPath: string,
+  command: string,
+  args: string[],
+  dryRun: boolean,
+): { action: 'merged' | 'planned'; backupPath?: string } {
+  if (dryRun) return { action: 'planned' };
+
+  const { existing, backupPath } = writeBackupIfExists(configPath);
+  const block = `[mcp_servers.grill-distill]\ncommand = ${JSON.stringify(command)}\nargs = ${JSON.stringify(args)}\n`;
+
+  const headerRegex = /^\[mcp_servers\.(?:"grill-distill"|grill-distill)\][ \t]*$/m;
+  const match = headerRegex.exec(existing);
+  let updated: string;
+
+  if (match) {
+    const startIdx = match.index;
+    const afterHeader = startIdx + match[0].length;
+    const rest = existing.slice(afterHeader);
+    const nextTableMatch = /\n\[/.exec(rest);
+    const endIdx = nextTableMatch ? afterHeader + nextTableMatch.index + 1 : existing.length;
+    const before = existing.slice(0, startIdx);
+    const after = existing.slice(endIdx);
+    const sepAfter = after && !after.startsWith('\n') ? '\n' : '';
+    updated = `${before}${block}${sepAfter}${after}`;
+  } else {
+    const prefix = existing.length === 0 ? '' : existing.endsWith('\n') ? '\n' : '\n\n';
+    updated = `${existing}${prefix}${block}`;
+  }
+
+  fs.writeFileSync(configPath, updated, 'utf8');
+  return { action: 'merged', backupPath };
+}
+
+/**
+ * Safely merges mcp_servers.grill-distill into Hermes config.yaml with backup.
+ */
+export function mergeHermesYamlMcpConfig(
+  configPath: string,
+  command: string,
+  args: string[],
+  dryRun: boolean,
+): { action: 'merged' | 'planned'; backupPath?: string } {
+  if (dryRun) return { action: 'planned' };
+
+  const { existing, backupPath } = writeBackupIfExists(configPath);
+  const entryLines = [
+    '  grill-distill:',
+    `    command: ${JSON.stringify(command)}`,
+    `    args: ${JSON.stringify(args)}`,
+  ];
+
+  const topLevelRegex = /^mcp_servers:[ \t]*(?:#.*)?$/m;
+  const topMatch = topLevelRegex.exec(existing);
+
+  let updated: string;
+  if (!topMatch) {
+    const prefix = existing.length === 0 ? '' : existing.endsWith('\n') ? '\n' : '\n\n';
+    updated = `${existing}${prefix}mcp_servers:\n${entryLines.join('\n')}\n`;
+  } else {
+    const lines = existing.split(/\r?\n/);
+    const topLineIdx = existing.slice(0, topMatch.index).split(/\r?\n/).length - 1;
+
+    // Locate end of mcp_servers top-level section
+    let sectionEnd = topLineIdx + 1;
+    let existingEntryStart = -1;
+    let existingEntryEnd = -1;
+
+    while (sectionEnd < lines.length) {
+      const line = lines[sectionEnd];
+      const trimmed = line.trim();
+      if (trimmed !== '' && !trimmed.startsWith('#') && !/^\s/.test(line)) {
+        break;
+      }
+      if (/^  grill-distill:[ \t]*(?:#.*)?$/.test(line)) {
+        existingEntryStart = sectionEnd;
+        let ptr = sectionEnd + 1;
+        while (ptr < lines.length) {
+          const sub = lines[ptr];
+          const subTrim = sub.trim();
+          if (subTrim !== '' && !subTrim.startsWith('#') && !/^    /.test(sub)) {
+            break;
+          }
+          ptr += 1;
+        }
+        existingEntryEnd = ptr;
+      }
+      sectionEnd += 1;
+    }
+
+    if (existingEntryStart !== -1) {
+      lines.splice(existingEntryStart, existingEntryEnd - existingEntryStart, ...entryLines);
+    } else {
+      lines.splice(topLineIdx + 1, 0, ...entryLines);
+    }
+    updated = lines.join('\n');
+    if (!updated.endsWith('\n')) updated += '\n';
+  }
+
+  fs.writeFileSync(configPath, updated, 'utf8');
+  return { action: 'merged', backupPath };
+}
+
 /**
  * Installs the bundled grill-distill skill, syncs approved skills, and configures/prepares MCP registration.
  */
@@ -143,23 +260,23 @@ export function installIntoAgents(
       });
     } else if (agent === 'codex') {
       const cfgPath = path.join(userHome, '.codex', 'config.toml');
-      const snippet = `[mcp_servers.grill-distill]\ncommand = ${JSON.stringify(command)}\nargs = ${JSON.stringify(args)}`;
+      const res = mergeCodexTomlMcpConfig(cfgPath, command, args, options.dryRun);
       mcpPlans.push({
         agentId: agent,
         configPath: cfgPath,
         format: 'toml',
-        action: 'manual_snippet',
-        snippet,
+        action: res.action,
+        backupPath: res.backupPath,
       });
     } else if (agent === 'hermes') {
       const cfgPath = path.join(userHome, '.hermes', 'config.yaml');
-      const snippet = `mcp_servers:\n  grill-distill:\n    command: ${JSON.stringify(command)}\n    args: ${JSON.stringify(args)}`;
+      const res = mergeHermesYamlMcpConfig(cfgPath, command, args, options.dryRun);
       mcpPlans.push({
         agentId: agent,
         configPath: cfgPath,
         format: 'yaml',
-        action: 'manual_snippet',
-        snippet,
+        action: res.action,
+        backupPath: res.backupPath,
       });
     }
   }

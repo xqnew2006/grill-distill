@@ -490,3 +490,48 @@ export async function runDistillationSweep(params: {
     outcomes,
   };
 }
+
+/**
+ * Marks all currently discovered sessions not yet in state.json as baselined,
+ * preserving already-distilled entries so only future activity triggers distillation.
+ */
+export async function markExistingSessionsBaseline(params: {
+  homeDir: string;
+  adapters: SessionAdapter[];
+  agentFilter?: string;
+  nowMs?: number;
+}): Promise<{ newlyBaselined: number; alreadyTracked: number }> {
+  ensureHomeLayout(params.homeDir);
+  const nowMs = params.nowMs ?? Date.now();
+  const state = loadState(params.homeDir);
+  const adapters = params.agentFilter
+    ? params.adapters.filter((a) => a.id === params.agentFilter)
+    : params.adapters;
+
+  let newlyBaselined = 0;
+  let alreadyTracked = 0;
+
+  for (const adapter of adapters) {
+    if (!adapter.isInstalled()) continue;
+    const sessions = await adapter.discoverSessions();
+    for (const s of sessions) {
+      const key = sessionLedgerKey(s.agent, s.sessionId);
+      if (state.sessions[key]) {
+        alreadyTracked += 1;
+        continue;
+      }
+      state.sessions[key] = {
+        agent: s.agent,
+        sessionId: s.sessionId,
+        lastActivityMs: s.lastActivityMs,
+        distilledAtMs: nowMs,
+        turnCount: s.approxMessageCount ?? 0,
+        reportPath: 'baseline-skipped',
+      };
+      newlyBaselined += 1;
+    }
+  }
+
+  saveState(params.homeDir, state);
+  return { newlyBaselined, alreadyTracked };
+}

@@ -5,7 +5,11 @@ import readline from 'node:readline/promises';
 import { fileURLToPath } from 'node:url';
 import { Command } from 'commander';
 import { adaptersToSyncTargets, createAdapters } from './adapters/index.js';
-import { isSessionEligible, runDistillationSweep } from './core/distiller.js';
+import {
+  isSessionEligible,
+  markExistingSessionsBaseline,
+  runDistillationSweep,
+} from './core/distiller.js';
 import { enhancePrompt } from './core/enhancer.js';
 import { generateGrillQuestions } from './core/griller.js';
 import {
@@ -212,6 +216,7 @@ program
   .command('distill')
   .description('Distill idle (10h+) sessions into USER.md, MEMORY.md, and pending SKILL.md candidates')
   .option('--now', 'Bypass the 10-hour idle wait and distill immediately')
+  .option('--baseline', 'Mark all currently idle historical sessions as seen so only future activity is distilled')
   .option('--limit <n>', 'Max sessions to distill in this sweep', '10')
   .option('--agent <id>', 'Filter to a specific agent')
   .option('--dry-run', 'Preview what would be distilled without writing memory or state')
@@ -220,6 +225,19 @@ program
     const homeDir = resolveHomeDir(program.opts().home);
     const config = loadConfig(homeDir);
     const adapters = createAdapters(config);
+
+    if (opts.baseline) {
+      const res = await markExistingSessionsBaseline({
+        homeDir,
+        adapters,
+        agentFilter: opts.agent,
+      });
+      console.log(
+        `Baseline complete: marked ${res.newlyBaselined} historical session(s) as seen (${res.alreadyTracked} already tracked).`,
+      );
+      return;
+    }
+
     const driver = new DualModeLlmDriver(config);
 
     const summary = await runDistillationSweep({

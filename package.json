@@ -4,6 +4,15 @@
   "description": "Grill before you prompt. Distill while you sleep. Universal pre-prompt grilling, memory-aware enhancement, and 10h post-session self-improvement across AI coding agents.",
   "type": "module",
   "license": "MIT",
+  "author": "xqnew2006",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/xqnew2006/grill-distill.git"
+  },
+  "homepage": "https://github.com/xqnew2006/grill-distill#readme",
+  "bugs": {
+    "url": "https://github.com/xqnew2006/grill-distill/issues"
+  },
   "bin": {
     "grill-distill": "./dist/cli.js"
   },
@@ -32,7 +41,7 @@
     "skills"
   ],
   "engines": {
-    "node": ">=20.0.0"
+    "node": ">=22.5.0"
   },
   "dependencies": {
     "@modelcontextprotocol/sdk": "^1.12.0",

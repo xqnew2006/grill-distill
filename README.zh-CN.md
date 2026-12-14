@@ -1,5 +1,10 @@
 # `grill-distill`
 
+[![CI](https://github.com/xqnew2006/grill-distill/actions/workflows/ci.yml/badge.svg)](https://github.com/xqnew2006/grill-distill/actions/workflows/ci.yml)
+[![npm version](https://img.shields.io/npm/v/grill-distill)](https://www.npmjs.com/package/grill-distill)
+[![npm downloads](https://img.shields.io/npm/dw/grill-distill)](https://www.npmjs.com/package/grill-distill)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+
 **提问前先灵魂拷问（Grill），睡着后自动蒸馏进化（Distill）。**
 
 [English](README.md) | [简体中文](README.zh-CN.md)
@@ -34,8 +39,8 @@ flowchart LR
 | Agent | 只读会话数据源 | Skill 同步目录 | MCP 配置支持 |
 | :--- | :--- | :--- | :--- |
 | **Antigravity** | `~/.gemini/antigravity/brain/*/transcript.jsonl` | `~/.agents/skills/`（同时软链到 `~/.gemini/config/skills/`） | 自动备份并合并 JSON（支持 `--dry-run`） |
-| **Codex CLI** | `~/.codex/sessions/**/*.jsonl` | `~/.codex/skills/` | 输出可直接粘贴的 TOML 片段 |
-| **Hermes Agent** | `~/.hermes/state.db`（只读 SQLite） | `~/.hermes/skills/grill-distill/` | 输出可直接粘贴的 YAML 片段 |
+| **Codex CLI** | `~/.codex/sessions/**/*.jsonl` | `~/.codex/skills/` | 自动备份并合并 `~/.codex/config.toml` |
+| **Hermes Agent** | `~/.hermes/state.db`（只读 SQLite） | `~/.hermes/skills/grill-distill/` | 自动备份并合并 `~/.hermes/config.yaml` |
 | **WorkBuddy** | `~/.workbuddy/projects/**/*.jsonl` | `~/.workbuddy/skills/` | 自动备份并合并 `~/.workbuddy/mcp.json` |
 | **Claude Code** | `~/.claude/projects/**/*.jsonl` | `~/.claude/skills/` | 自动备份并合并 `~/.claude.json` |
 
@@ -74,6 +79,9 @@ npx grill-distill scan
 ```bash
 # 仅蒸馏静默满 10 小时的会话
 npx grill-distill distill
+
+# 一键跳过过去的历史老会话，只从现在起监听未来新对话
+npx grill-distill distill --baseline
 
 # 强制立即对历史会话做一次预览（不写磁盘）
 npx grill-distill distill --now --dry-run --allow-offline

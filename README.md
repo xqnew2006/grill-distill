@@ -1,5 +1,10 @@
 # `grill-distill`
 
+[![CI](https://github.com/xqnew2006/grill-distill/actions/workflows/ci.yml/badge.svg)](https://github.com/xqnew2006/grill-distill/actions/workflows/ci.yml)
+[![npm version](https://img.shields.io/npm/v/grill-distill)](https://www.npmjs.com/package/grill-distill)
+[![npm downloads](https://img.shields.io/npm/dw/grill-distill)](https://www.npmjs.com/package/grill-distill)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+
 **Grill before you prompt. Distill while you sleep.**
 
 [English](README.md) | [简体中文](README.zh-CN.md)
@@ -33,11 +38,11 @@ flowchart LR
 
 | Agent | Session Source (Read-Only) | Skill Sync Target | MCP Setup |
 | :--- | :--- | :--- | :--- |
-| **Antigravity** | `~/.gemini/antigravity/brain/*/transcript.jsonl` | `~/.agents/skills/` (+ `~/.gemini/config/skills/` symlink) | Auto-merge JSON (`--dry-run` preview) |
-| **Codex CLI** | `~/.codex/sessions/**/*.jsonl` | `~/.codex/skills/` | Prints `[mcp_servers.grill-distill]` TOML |
-| **Hermes Agent** | `~/.hermes/state.db` (`readOnly` SQLite) | `~/.hermes/skills/grill-distill/` | Prints `mcp_servers:` YAML |
-| **WorkBuddy** | `~/.workbuddy/projects/**/*.jsonl` | `~/.workbuddy/skills/` | Auto-merge `~/.workbuddy/mcp.json` |
-| **Claude Code** | `~/.claude/projects/**/*.jsonl` | `~/.claude/skills/` | Auto-merge `~/.claude.json` |
+| **Antigravity** | `~/.gemini/antigravity/brain/*/transcript.jsonl` | `~/.agents/skills/` (+ `~/.gemini/config/skills/` symlink) | Auto-merge JSON with `.bak` backup |
+| **Codex CLI** | `~/.codex/sessions/**/*.jsonl` | `~/.codex/skills/` | Auto-merge `~/.codex/config.toml` with `.bak` backup |
+| **Hermes Agent** | `~/.hermes/state.db` (`readOnly` SQLite) | `~/.hermes/skills/grill-distill/` | Auto-merge `~/.hermes/config.yaml` with `.bak` backup |
+| **WorkBuddy** | `~/.workbuddy/projects/**/*.jsonl` | `~/.workbuddy/skills/` | Auto-merge `~/.workbuddy/mcp.json` with `.bak` backup |
+| **Claude Code** | `~/.claude/projects/**/*.jsonl` | `~/.claude/skills/` | Auto-merge `~/.claude.json` with `.bak` backup |
 
 ---
 
@@ -76,6 +81,9 @@ npx grill-distill scan
 ```bash
 # Distill only sessions idle >= 10 hours
 npx grill-distill distill
+
+# Mark all past historical sessions as seen so only future conversations are distilled
+npx grill-distill distill --baseline
 
 # Force immediate distillation (dry-run preview first)
 npx grill-distill distill --now --dry-run --allow-offline
