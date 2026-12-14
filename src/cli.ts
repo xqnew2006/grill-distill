@@ -445,6 +445,10 @@ program
         console.log(`\n${plan.snippet}\n`);
       }
     }
+    console.log('\nGlobal pre-execution protocol:');
+    for (const inst of report.instructionPlans) {
+      console.log(`  - ${inst.agentId} [${inst.action}] -> ${inst.filePath}`);
+    }
   });
 
 program.parseAsync(process.argv).catch((err) => {

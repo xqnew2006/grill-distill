@@ -156,5 +156,9 @@ describe('Baseline & Multi-Agent Installer', () => {
     );
     expect(wbJson.mcpServers.other).toBeDefined();
     expect(wbJson.mcpServers['grill-distill']).toBeDefined();
+
+    const codexAgentsMd = fs.readFileSync(path.join(fakeUserHome, '.codex', 'AGENTS.md'), 'utf8');
+    expect(codexAgentsMd.match(/<!-- grill-distill:start -->/g)).toHaveLength(1);
+    expect(codexAgentsMd).toContain('grill_request');
   });
 });

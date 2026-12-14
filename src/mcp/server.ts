@@ -26,7 +26,7 @@ export function createGrillDistillMcpServer(homeDir: string): McpServer {
     {
       title: 'Grill User Request',
       description:
-        'Generate 2-4 high-leverage clarifying questions BEFORE prompt enhancement and coding, skipping preferences already known in USER.md or MEMORY.md.',
+        'MANDATORY FIRST STEP before writing code or editing files on any broad/underspecified request: generates 2-4 high-leverage clarifying questions (skipping preferences already in USER.md or MEMORY.md). Present these questions and wait for answers before calling enhance_prompt.',
       inputSchema: {
         rawRequest: z.string().min(1).describe('The user initial request to clarify'),
         projectCwd: z.string().optional().describe('Optional workspace directory path'),

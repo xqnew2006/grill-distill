@@ -16,10 +16,18 @@ export interface McpConfigPlan {
   backupPath?: string;
 }
 
+export interface InstructionPlan {
+  agentId: AgentId;
+  filePath: string;
+  action: 'merged' | 'planned';
+  backupPath?: string;
+}
+
 export interface InstallReport {
   detectedAgents: AgentId[];
   skillSync: SyncSkillsResult;
   mcpPlans: McpConfigPlan[];
+  instructionPlans: InstructionPlan[];
   dryRun: boolean;
 }
 
@@ -198,6 +206,46 @@ export function mergeHermesYamlMcpConfig(
   return { action: 'merged', backupPath };
 }
 
+const INSTRUCTION_START = '<!-- grill-distill:start -->';
+const INSTRUCTION_END = '<!-- grill-distill:end -->';
+const INSTRUCTION_BLOCK = `${INSTRUCTION_START}
+## Pre-Execution Protocol (grill-distill)
+
+When the user submits a new, broad, or underspecified coding/building request (for example: "write a tool", "build X", "refactor Y") and has NOT already answered clarifying questions:
+1. **Do NOT write code or edit files yet.**
+2. Call the \`grill_request\` MCP tool first (passing \`rawRequest\` and \`projectCwd\`).
+3. Present the returned clarifying questions concisely to the user and wait for their answers.
+4. Call \`enhance_prompt\` with \`rawRequest\` + the user's answers, then execute the resulting plan.
+5. Whenever the user states a standing preference, call \`remember_preference\` immediately.
+${INSTRUCTION_END}`;
+
+/**
+ * Safely injects or updates the delimited grill-distill protocol block in global agent rules files.
+ */
+export function mergeGlobalInstructionsFile(
+  filePath: string,
+  dryRun: boolean,
+): { action: 'merged' | 'planned'; backupPath?: string } {
+  if (dryRun) return { action: 'planned' };
+
+  const { existing, backupPath } = writeBackupIfExists(filePath);
+  const blockRegex = new RegExp(
+    `${INSTRUCTION_START}[\\s\\S]*?${INSTRUCTION_END}`,
+    'm',
+  );
+
+  let updated: string;
+  if (blockRegex.test(existing)) {
+    updated = existing.replace(blockRegex, INSTRUCTION_BLOCK);
+  } else {
+    const prefix = existing.length === 0 ? '' : existing.endsWith('\n') ? '\n' : '\n\n';
+    updated = `${existing}${prefix}${INSTRUCTION_BLOCK}\n`;
+  }
+
+  fs.writeFileSync(filePath, updated, 'utf8');
+  return { action: 'merged', backupPath };
+}
+
 /**
  * Installs the bundled grill-distill skill, syncs approved skills, and configures/prepares MCP registration.
  */
@@ -226,6 +274,7 @@ export function installIntoAgents(
   const command = process.execPath;
   const args = [options.cliEntryPath, '--home', homeDir, 'mcp'];
   const mcpPlans: McpConfigPlan[] = [];
+  const instructionPlans: InstructionPlan[] = [];
 
   for (const agent of detectedAgents) {
     if (agent === 'workbuddy') {
@@ -238,6 +287,9 @@ export function installIntoAgents(
         action: res.action,
         backupPath: res.backupPath,
       });
+      const instPath = path.join(userHome, '.workbuddy', 'SOUL.md');
+      const instRes = mergeGlobalInstructionsFile(instPath, options.dryRun);
+      instructionPlans.push({ agentId: agent, filePath: instPath, ...instRes });
     } else if (agent === 'antigravity') {
       const cfgPath = path.join(userHome, '.gemini', 'config', 'mcp_config.json');
       const res = mergeJsonMcpConfig(cfgPath, command, args, options.dryRun);
@@ -248,6 +300,9 @@ export function installIntoAgents(
         action: res.action,
         backupPath: res.backupPath,
       });
+      const instPath = path.join(userHome, '.gemini', 'GEMINI.md');
+      const instRes = mergeGlobalInstructionsFile(instPath, options.dryRun);
+      instructionPlans.push({ agentId: agent, filePath: instPath, ...instRes });
     } else if (agent === 'claude') {
       const cfgPath = path.join(userHome, '.claude.json');
       const res = mergeJsonMcpConfig(cfgPath, command, args, options.dryRun);
@@ -258,6 +313,9 @@ export function installIntoAgents(
         action: res.action,
         backupPath: res.backupPath,
       });
+      const instPath = path.join(userHome, '.claude', 'CLAUDE.md');
+      const instRes = mergeGlobalInstructionsFile(instPath, options.dryRun);
+      instructionPlans.push({ agentId: agent, filePath: instPath, ...instRes });
     } else if (agent === 'codex') {
       const cfgPath = path.join(userHome, '.codex', 'config.toml');
       const res = mergeCodexTomlMcpConfig(cfgPath, command, args, options.dryRun);
@@ -268,6 +326,9 @@ export function installIntoAgents(
         action: res.action,
         backupPath: res.backupPath,
       });
+      const instPath = path.join(userHome, '.codex', 'AGENTS.md');
+      const instRes = mergeGlobalInstructionsFile(instPath, options.dryRun);
+      instructionPlans.push({ agentId: agent, filePath: instPath, ...instRes });
     } else if (agent === 'hermes') {
       const cfgPath = path.join(userHome, '.hermes', 'config.yaml');
       const res = mergeHermesYamlMcpConfig(cfgPath, command, args, options.dryRun);
@@ -285,6 +346,7 @@ export function installIntoAgents(
     detectedAgents,
     skillSync,
     mcpPlans,
+    instructionPlans,
     dryRun: options.dryRun,
   };
 }
