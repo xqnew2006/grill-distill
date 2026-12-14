@@ -48,16 +48,17 @@ flowchart LR
 
 ## 快速上手
 
-### 1. 预览检测与安装（安全 Dry-Run）
+### 1. 无需发 npm，直接从 GitHub 一键安装运行
+
+任何人都可以通过 GitHub 直接拉取并运行（自动触发 `prepare` 编译）：
 
 ```bash
-npx grill-distill install --dry-run
-```
+# 不克隆仓库直接运行预览（Safe Dry-Run）
+npx --yes github:xqnew2006/grill-distill install --dry-run
 
-确认无误后，正式同步内置 `grill-distill` 技能并注册 MCP：
-
-```bash
-npx grill-distill install
+# 或者全局安装一次，随时随地使用 grill-distill 命令
+npm install -g github:xqnew2006/grill-distill
+grill-distill install
 ```
 
 ### 2. 在终端体验「先 Grill 再增强」

@@ -48,17 +48,20 @@ flowchart LR
 
 ## Quickstart
 
-### 1. Preview Agent Detection & Setup (Safe Dry-Run)
+### 1. Zero-Config Install Directly from GitHub (or npm)
+
+No npm registry account needed — anyone can run or install directly from GitHub:
 
 ```bash
-npx grill-distill install --dry-run
+# Run directly without cloning
+npx --yes github:xqnew2006/grill-distill install --dry-run
+
+# Or install globally once
+npm install -g github:xqnew2006/grill-distill
+grill-distill install
 ```
 
-When ready to install the bundled `grill-distill` skill and register the MCP server:
-
-```bash
-npx grill-distill install
-```
+*(If published to npm: `npx grill-distill install --dry-run` / `npx grill-distill install`.)*
 
 ### 2. Run the Interactive `Grill -> Enhance` Gateway in Your Terminal
 

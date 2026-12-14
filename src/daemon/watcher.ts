@@ -101,8 +101,16 @@ export async function runDaemonLoop(
 ): Promise<void> {
   ensureHomeLayout(homeDir);
   let stopping = false;
+  let activeTimer: NodeJS.Timeout | null = null;
+  let resolveSleep: (() => void) | null = null;
+
   const onSignal = () => {
     stopping = true;
+    if (activeTimer) {
+      clearTimeout(activeTimer);
+      activeTimer = null;
+    }
+    resolveSleep?.();
   };
   process.on('SIGINT', onSignal);
   process.on('SIGTERM', onSignal);
@@ -130,8 +138,12 @@ export async function runDaemonLoop(
     if (options.once || stopping) break;
     const intervalMs = Math.max(1, config.pollIntervalMinutes) * 60_000;
     await new Promise<void>((resolve) => {
-      const timer = setTimeout(resolve, intervalMs);
-      timer.unref?.();
+      resolveSleep = resolve;
+      activeTimer = setTimeout(() => {
+        activeTimer = null;
+        resolveSleep = null;
+        resolve();
+      }, intervalMs);
     });
   }
 }
