@@ -1,0 +1,47 @@
+{
+  "name": "grill-distill",
+  "version": "0.1.0",
+  "description": "Grill before you prompt. Distill while you sleep. Universal pre-prompt grilling, memory-aware enhancement, and 10h post-session self-improvement across AI coding agents.",
+  "type": "module",
+  "license": "MIT",
+  "bin": {
+    "grill-distill": "./dist/cli.js"
+  },
+  "files": [
+    "dist",
+    "skills",
+    "README.md",
+    "README.zh-CN.md",
+    "LICENSE"
+  ],
+  "scripts": {
+    "build": "tsc",
+    "test": "vitest run",
+    "prepublishOnly": "npm run build && npm test"
+  },
+  "keywords": [
+    "mcp",
+    "ai-agent",
+    "prompt-engineering",
+    "hermes",
+    "codex",
+    "antigravity",
+    "workbuddy",
+    "claude-code",
+    "memory",
+    "skills"
+  ],
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.12.0",
+    "commander": "^13.1.0",
+    "zod": "^3.24.2"
+  },
+  "devDependencies": {
+    "@types/node": "^22.14.0",
+    "typescript": "^5.8.2",
+    "vitest": "^3.1.1"
+  }
+}
